@@ -1,0 +1,36 @@
+;
+; OScan1 shift-bit engine for cJTAG (2-wire, IEEE 1149.7).
+; Prototype: OScan1 DR/IR shift scan bits only.
+;
+; 18 PIO cycles per scan bit = 3 TCKC periods * 3 cycles/half-period.
+; C sets clkdiv = sys_hz / (speed_khz * 1000 * 6).
+;
+; FIFO TX word per scan bit:
+;   bit0 = nTDI (phase 1 drive value)
+;   bit1 = TMS  (phase 2 drive value; 1 on last scan bit)
+; FIFO RX word per scan bit:
+;   bit0 = sampled TDO (phase 3)
+;
+; Sideset (1): TCKC (GP28)
+; OUT/SET/IN base (1): TMSC (GP29)
+;
+.program cjtag_oscan1_shift
+.side_set 1 opt
+
+.wrap_target
+    pull block          side 0        ; wait for bit descriptor
+    ; P1 low (3 cycles): drive nTDI
+    out pins, 1         side 0
+    set pindirs, 1      side 0 [1]
+    ; P1 high (3 cycles)
+    nop                 side 1 [2]
+    ; P2 low (3 cycles): drive TMS
+    out pins, 1         side 0 [2]
+    ; P2 high (3 cycles)
+    nop                 side 1 [2]
+    ; P3 low (3 cycles): release, settle, sample
+    set pindirs, 0      side 0 [1]
+    in pins, 1          side 0        ; sample TDO
+    ; P3 high (3 cycles)
+    nop                 side 1 [2]
+.wrap

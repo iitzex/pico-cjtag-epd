@@ -1,0 +1,17 @@
+build/
+*.uf2
+*.elf
+*.bin
+*.dis
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+build-ci/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+examples/spotify_epd
+
